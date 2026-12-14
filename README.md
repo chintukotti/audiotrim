@@ -53,7 +53,6 @@ Then open your bot in Telegram → `/start` → send an audio file.
 3. Select your repo and set variables:
 ```
 BOT_TOKEN=123456:ABC...
-MODE=polling
 ```
 4. **Deploy**, then send `/start` to your bot in Telegram.
 
