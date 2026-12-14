@@ -26,31 +26,35 @@ audiotrim/
 
 **1. Get a token:** [@BotFather](https://t.me/BotFather) → `/newbot` → copy token.
 
-**2. Install:**
-```powershell
-cd D:\Audi\audiotrim
+**2. Clone and install:**
+```bash
+git clone https://github.com/chintukotti/audiotrim.git
+cd audiotrim
 pip install -r requirements.txt
 ```
 `ffmpeg` must be installed (`ffmpeg -version` should work).
 
 **3. Run (polling):**
+
+Windows (PowerShell):
 ```powershell
 $env:BOT_TOKEN="123456:ABC..."
 $env:MODE="polling"
 python bot.py
 ```
 
-**4. Test:** open your bot → `/start` → send audio → `00:10` → `00:30`.
-
 Linux/macOS:
 ```bash
 export BOT_TOKEN="123456:ABC..."
+export MODE="polling"
 python bot.py
 ```
 
+**4. Test:** open your bot → `/start` → send audio → `00:10` → `00:30`.
+
 ## ☁️ Deploy free 24/7 (FadeHost, no credit card)
 
-1. Push these files to a GitHub repo.
+1. Push these files to a GitHub repo (or fork this one).
 2. Go to [FadeHost](https://laplace.fadehost.com/register?intent=bot) → sign up → **Apps → Host something → Telegram bot**.
 3. Select your repo (branch: default, start command: blank).
 4. Environment variables:
@@ -74,10 +78,20 @@ MODE=polling
 | `WEBHOOK_SECRET` | No | — | Optional Telegram `secret_token` |
 
 Webhook mode (Cloudflare Tunnel / paid hosts):
+
+Windows (PowerShell):
 ```powershell
 $env:BOT_TOKEN="123456:ABC..."
 $env:MODE="webhook"
 $env:WEBHOOK_URL="https://xxx.trycloudflare.com/webhook"
+python bot.py
+```
+
+Linux/macOS:
+```bash
+export BOT_TOKEN="123456:ABC..."
+export MODE="webhook"
+export WEBHOOK_URL="https://xxx.trycloudflare.com/webhook"
 python bot.py
 ```
 
