@@ -11,7 +11,22 @@ from telegram.ext import (
 )
 from pydub import AudioSegment
 
-TOKEN = os.environ.get("TOKEN")
+# FadeHost sets BOT_TOKEN (also aliased as TOKEN), Railway/Render use TOKEN.
+# Accept all common names so the same code deploys everywhere.
+TOKEN = (
+    os.environ.get("BOT_TOKEN")
+    or os.environ.get("TELEGRAM_BOT_TOKEN")
+    or os.environ.get("TELEGRAM_TOKEN")
+    or os.environ.get("TOKEN")
+)
+# MODE: polling (default — local dev + FadeHost free tier) or
+# webhook (paid hosts / Cloudflare Tunnel)
+MODE = os.environ.get("MODE", os.environ.get("TELEGRAM_MODE", "polling")).strip().lower()
+PORT = int(os.environ.get("PORT", "8000"))
+# Full public HTTPS URL Telegram will POST to, e.g. https://xxx.trycloudflare.com/webhook
+WEBHOOK_URL = os.environ.get("WEBHOOK_URL", "").strip()
+WEBHOOK_PATH = os.environ.get("WEBHOOK_PATH", "webhook").strip().strip("/")
+WEBHOOK_SECRET = os.environ.get("WEBHOOK_SECRET", "").strip() or None
 
 START_TIME, END_TIME = range(2)
 
@@ -146,11 +161,12 @@ async def get_end_time(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
         await animate(progress_msg, "📤 Uploading audio", 90, 95)
 
-        await update.message.reply_audio(
-            audio=open(output_file, "rb"),
-            filename=original_name,
-            caption="✅ Trimmed audio ready"
-        )
+        with open(output_file, "rb") as f:
+            await update.message.reply_audio(
+                audio=f,
+                filename=original_name,
+                caption="✅ Trimmed audio ready"
+            )
 
         await progress_msg.edit_text("🎉 Done!\n" + progress_bar(100))
 
@@ -169,6 +185,14 @@ async def get_end_time(update: Update, context: ContextTypes.DEFAULT_TYPE):
 # ------------------ MAIN ------------------
 
 def main():
+    if not TOKEN:
+        raise RuntimeError(
+            "Missing bot token. Set BOT_TOKEN (or TOKEN) env var.\n"
+            'FadeHost panel: BOT_TOKEN=123456:ABC...\n'
+            'PowerShell: $env:BOT_TOKEN="123456:ABC..."\n'
+            'Linux: export BOT_TOKEN="123456:ABC..."'
+        )
+
     app = ApplicationBuilder().token(TOKEN).build()
 
     conv = ConversationHandler(
@@ -192,7 +216,37 @@ def main():
     app.add_handler(CommandHandler("start", start))
     app.add_handler(conv)
 
-    app.run_polling()
+    if MODE == "webhook":
+        # Cloudflare Tunnel / hosting mode.
+        # WEBHOOK_URL must be the public https URL, e.g.
+        # https://xxx.trycloudflare.com/webhook
+        if not WEBHOOK_URL:
+            raise RuntimeError(
+                'MODE=webhook but WEBHOOK_URL is empty. '
+                'Set WEBHOOK_URL to your public https URL.'
+            )
+        # If user gave only base URL, append path automatically
+        webhook_full_url = WEBHOOK_URL
+        if not webhook_full_url.rstrip("/").endswith(f"/{WEBHOOK_PATH}"):
+            webhook_full_url = webhook_full_url.rstrip("/") + f"/{WEBHOOK_PATH}"
+
+        print(f"Starting in WEBHOOK mode on 0.0.0.0:{PORT}/{WEBHOOK_PATH}")
+        print(f"Webhook URL: {webhook_full_url}")
+        app.run_webhook(
+            listen="0.0.0.0",
+            port=PORT,
+            url_path=WEBHOOK_PATH,
+            webhook_url=webhook_full_url,
+            secret_token=WEBHOOK_SECRET,
+            drop_pending_updates=True,
+            allowed_updates=Update.ALL_TYPES,
+        )
+    else:
+        print("Starting in POLLING mode")
+        app.run_polling(
+            drop_pending_updates=True,
+            allowed_updates=Update.ALL_TYPES,
+        )
 
 if __name__ == "__main__":
     main()

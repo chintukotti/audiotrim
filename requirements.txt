@@ -1,2 +1,4 @@
-python-telegram-bot==20.7
-pydub
+python-telegram-bot==22.8
+pydub==0.25.1
+audioop-lts==0.2.2
+tornado==6.6.2
