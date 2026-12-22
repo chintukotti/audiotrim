@@ -758,6 +758,11 @@ async def init(app):
 
 if __name__=='__main__':
     logging.basicConfig(level=logging.INFO,format='%(asctime)s %(levelname)s %(message)s')
+    # Polling makes an httpx request every few seconds; at INFO level httpx
+    # logs each one (including the bot token in the URL). Keep our own logs
+    # at INFO, but silence httpx/httpcore to WARNING.
+    logging.getLogger('httpx').setLevel(logging.WARNING)
+    logging.getLogger('httpcore').setLevel(logging.WARNING)
     bot_request=HTTPXRequest(connection_pool_size=8,connect_timeout=15,read_timeout=120,write_timeout=120,pool_timeout=30,media_write_timeout=300)
     builder=Application.builder().token(os.environ['BOT_TOKEN']).post_init(init).request(bot_request)
     if LOCAL: builder.base_url(LOCAL+'/bot').base_file_url(LOCAL+'/file/bot').local_mode(True)
